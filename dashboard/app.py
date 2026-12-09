@@ -120,7 +120,7 @@ if model_load_errors:
     st.warning("Some optional model artifacts could not be loaded: " + "; ".join(model_load_errors))
 
 # -------------------------------------------------------------------------
-# 3. Sidebar Controls
+# 3. Sidebar Controls (Works Across Test, Val, and Train)
 # -------------------------------------------------------------------------
 st.sidebar.header("1. Recording & Window Selection")
 available_splits = [s for s in ["test", "val", "train"] if s in df["split"].unique()]
@@ -128,12 +128,50 @@ selected_split = st.sidebar.selectbox(
     "Participant Split",
     options=available_splits,
     index=0,
-    help="'test' contains strictly unseen participants held out from all training and calibration.",
+    help="'test' = unseen participants, 'val' = validation participants, 'train' = training participants.",
 )
 
 split_df = df[df["split"] == selected_split].copy()
-rec_ids = sorted(split_df["rec_id"].unique())
-selected_rec = st.sidebar.selectbox("Recording ID (`rec_id`)", options=rec_ids, index=0)
+split_rec_summary = split_df.groupby("rec_id", as_index=False).agg(
+    quality=("quality", "first"),
+    subject_id=("subject_id", "first"),
+)
+total_recs = len(split_rec_summary)
+good_recs = int((split_rec_summary["quality"] == 1).sum())
+poor_recs = int((split_rec_summary["quality"] == 0).sum())
+
+st.sidebar.caption(f"Split `{selected_split}`: **{total_recs}** recordings (**{good_recs}** Good, **{poor_recs}** Poor)")
+
+quality_filter = st.sidebar.radio(
+    "Filter by Ground-Truth Quality",
+    options=[
+        "All Recordings",
+        "Good Quality Only [Good] (1)",
+        "Poor / Artifact Only [Poor] (0)",
+    ],
+    index=0,
+)
+
+if quality_filter.startswith("Good") and good_recs > 0:
+    filtered_summary = split_rec_summary[split_rec_summary["quality"] == 1].copy()
+elif quality_filter.startswith("Poor") and poor_recs > 0:
+    filtered_summary = split_rec_summary[split_rec_summary["quality"] == 0].copy()
+else:
+    filtered_summary = split_rec_summary.copy()
+
+filtered_summary = filtered_summary.sort_values("rec_id").reset_index(drop=True)
+rec_ids = filtered_summary["rec_id"].tolist()
+rec_meta = {
+    row_m["rec_id"]: (int(row_m["quality"]), str(row_m["subject_id"]))
+    for _, row_m in filtered_summary.iterrows()
+}
+
+selected_rec = st.sidebar.selectbox(
+    "Recording ID (`rec_id`)",
+    options=rec_ids,
+    index=0,
+    format_func=lambda r: f"{r} [{'Good' if rec_meta[r][0] == 1 else 'Poor'} | Subj {rec_meta[r][1]}]",
+)
 
 rec_windows = split_df[split_df["rec_id"] == selected_rec].sort_values("window_idx").reset_index(drop=True)
 win_labels = {
@@ -173,7 +211,7 @@ tab_live, tab_bench = st.tabs(["Live Signal & Uncertainty Inspector", "Research 
 
 with tab_live:
     gt_badge = "GOOD QUALITY (1)" if ground_truth == 1 else "POOR / ARTIFACT QUALITY (0)"
-    st.subheader(f"Recording `{selected_rec}` | Participant `{subject_id}` | Ground Truth: **{gt_badge}**")
+    st.subheader(f"Recording `{selected_rec}` ({selected_split}) | Participant `{subject_id}` | Ground Truth: **{gt_badge}**")
 
     # A. Calibrated Uncertainty Ensemble Inference (PPG + ACC)
     prob_cal = np.nan
@@ -270,7 +308,7 @@ with tab_live:
         delta_color="inverse" if ae_status == "Anomaly Flagged" else "normal",
     )
 
-    # Full-width Triage Banner (never truncates)
+    # Full-width Triage Banner
     if decision_state == "accept":
         st.success(decision_text)
     elif decision_state == "abstain":
@@ -280,7 +318,7 @@ with tab_live:
     else:
         st.info(decision_text)
 
-    # Waveform Plot (if WFDB raw files exist)
+    # Waveform Plot (if WFDB raw files exist locally)
     win_start = selected_win_idx * 2.5
     win_end = win_start + 5.0
 
@@ -326,7 +364,7 @@ with tab_live:
         except Exception as wave_exc:
             st.warning(f"Waveform preview skipped for `{selected_rec}` ({wave_exc}). Feature telemetry is shown below.")
     else:
-        st.info("Raw WFDB `.hea/.dat` waveforms not found in `data/raw/`; displaying engineered feature telemetry below.")
+        st.info("Cloud mode active: displaying engineered physiological & motion feature telemetry from `features_5s.csv`.")
 
     # Key Physiological & Motion Feature Snapshot
     st.markdown("#### Extracted Physiological & Motion Features (Active 5s Window)")
@@ -372,4 +410,4 @@ with tab_bench:
             st.markdown(f"**{img_path.name}**")
             st.image(str(img_path))
     else:
-        st.warning("No PNG figures found in `results/figures/` yet.") 
+        st.warning("No PNG figures found in `results/figures/` yet.")
