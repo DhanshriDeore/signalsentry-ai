@@ -1,0 +1,5 @@
+Controlled_Artifact,Windows_Tested,Mean_AE_Recon_Error,Unsupervised_AE_Caught_%,Supervised_PPG+ACC_Caught_%
+Gaussian Sensor Noise,180,1.7591419980746896,100.0,100.0
+Baseline Wander,180,1.0884976390214471,97.78,52.22
+Motion Burst Artifact,180,14.643570312453994,100.0,21.67
+Flatline / Saturation,180,0.8903476468304616,99.44,93.33
