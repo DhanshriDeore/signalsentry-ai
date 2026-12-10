@@ -1,0 +1,6 @@
+Operating_Mode,Accepted_Windows,Coverage_%,False_Accepts_Count,False_Accept_Share_%,Artifact_Leakage_%,HR_MAE_BPM,HR_Median_Err_BPM
+1. Unfiltered Raw PPG (No Quality Gate),1458,100.0,1164,79.84,100.0,,
+2. Standard Binary Gate (No Abstention),382,26.2,172,45.03,14.78,,
+3. SIGNALSENTRY AI (Abstention Cutoff = 0.55),107,7.34,34,31.78,2.92,,
+4. SIGNALSENTRY AI Strict (Abstention Cutoff = 0.35),50,3.43,19,38.0,1.63,,
+5. SIGNALSENTRY AI + Autoencoder Guard (Cutoff = 0.55),41,2.81,11,26.83,0.95,,
