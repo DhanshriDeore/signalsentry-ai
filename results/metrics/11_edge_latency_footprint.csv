@@ -1,4 +1,4 @@
 Model_Component,Mean_Latency_ms,P95_Latency_ms,Realtime_Budget_5000ms_Speedup,Artifact_Size_KB
-Calibrated 8-Member Uncertainty Ensemble (PPG+ACC),294.355,874.176,16x,50910.5
-Adaptive Missing-Modality Classifier (PPG/ACC/ECG),104.082,302.628,48x,20928.0
-Unsupervised Bottleneck Autoencoder (OOD Detector),0.392,0.812,12744x,39.1
+Calibrated 8-Member Uncertainty Ensemble (PPG+ACC),281.936,878.574,17x,50910.5
+Adaptive Missing-Modality Classifier (PPG/ACC/ECG),99.729,330.002,50x,20928.0
+Unsupervised Bottleneck Autoencoder (OOD Detector),0.427,0.888,11715x,39.1
